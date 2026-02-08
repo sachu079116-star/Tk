@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BAM Lahri Canteen & Tea Center</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --navy:#0a1a33;
+  --royal:#1f3c88;
+  --gold:#f5c542;
+  --light:#f7f9fc;
+}
+*{box-sizing:border-box;font-family:Arial}
+body{margin:0;background:var(--light);color:#111}
+
+/* HEADER */
+header{
+  background:linear-gradient(90deg,var(--navy),var(--royal));
+  color:white;
+  padding:12px 16px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.logo{
+  font-size:20px;
+  font-weight:bold;
+  color:var(--gold);
+}
+.icons span{
+  margin-left:16px;
+  cursor:pointer;
+  font-size:18px;
+}
+
+/* FILTER BAR */
+.filters{
+  background:white;
+  padding:10px;
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+}
+select,input{
+  padding:6px;
+}
+
+/* PRODUCT GRID */
+.products{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+  gap:12px;
+  padding:12px;
+}
+.card{
+  background:white;
+  border-radius:8px;
+  padding:8px;
+  box-shadow:0 2px 6px rgba(0,0,0,.1);
+  position:relative;
+}
+.card img{
+  width:100%;
+  height:120px;
+  object-fit:contain;
+}
+.card h4{margin:6px 0;font-size:14px}
+.price{color:green;font-weight:bold}
+.btn{
+  background:var(--royal);
+  color:white;
+  border:none;
+  padding:6px;
+  width:100%;
+  border-radius:4px;
+  cursor:pointer;
+}
+.fav{
+  position:absolute;
+  top:6px;
+  right:6px;
+  cursor:pointer;
+  color:#999;
+}
+
+/* CART MODAL */
+.modal{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.5);
+}
+.modal-content{
+  background:white;
+  margin:5% auto;
+  padding:16px;
+  width:90%;
+  max-width:420px;
+  border-radius:8px;
+}
+
+/* FOOTER */
+footer{
+  background:var(--navy);
+  color:white;
+  text-align:center;
+  padding:10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">BAM Lahri Canteen & Tea Center</div>
+  <div class="icons">
+    ❤️ <span onclick="openWishlist()">Wishlist</span>
+    🛒 <span onclick="openCart()">Cart (<span id="cartCount">0</span>)</span>
+    👤 <span onclick="openLogin()">Login</span>
+  </div>
+</header>
+
+<div class="filters">
+  <select id="categoryFilter">
+    <option value="">All Categories</option>
+    <option>Tobacco</option>
+    <option>Cigarette</option>
+    <option>Tea & Coffee</option>
+    <option>Cold Drink</option>
+    <option>Groceries</option>
+    <option>Clothes</option>
+    <option>Shoes</option>
+    <option>Tactical Gear</option>
+  </select>
+
+  <select id="sortFilter">
+    <option value="">Sort</option>
+    <option value="low">Price: Low to High</option>
+    <option value="high">Price: High to Low</option>
+    <option value="pop">Popularity</option>
+  </select>
+</div>
+
+<div class="products" id="products"></div>
+
+<!-- CART -->
+<div class="modal" id="cartModal">
+  <div class="modal-content">
+    <h3>Your Cart</h3>
+    <div id="cartItems"></div>
+    <h4>Total: ₹<span id="total">0</span></h4>
+
+    <button class="btn" onclick="payUPI()">Pay via UPI</button>
+    <button class="btn" style="background:gray" onclick="closeCart()">Close</button>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div class="modal" id="loginModal">
+  <div class="modal-content">
+    <h3>Login / Register</h3>
+    <input id="custName" placeholder="Your Name"><br><br>
+    <input id="custPhone" placeholder="Phone Number"><br><br>
+    <button class="btn" onclick="saveUser()">Continue</button>
+  </div>
+</div>
+
+<footer>
+  © Bam Lahri Canteen & Tea Center | Owner: Ravi (Ravindra) | 📞 7300460569
+</footer>
+
+<script>
+let products=[];
+let cart=[];
+let wishlist=[];
+
+/* GENERATE 260+ PRODUCTS */
+const cats=["Tobacco","Cigarette","Tea & Coffee","Cold Drink","Groceries","Clothes","Shoes","Tactical Gear"];
+for(let i=1;i<=260;i++){
+  products.push({
+    id:i,
+    name:`Product ${i}`,
+    price:Math.floor(Math.random()*500)+10,
+    category:cats[i%cats.length],
+    pop:Math.random(),
+    img:"https://via.placeholder.com/150"
+  });
+}
+
+function render(){
+  const div=document.getElementById("products");
+  div.innerHTML="";
+  products.forEach(p=>{
+    div.innerHTML+=`
+    <div class="card">
+      <div class="fav" onclick="addWish(${p.id})">❤️</div>
+      <img src="${p.img}">
+      <h4>${p.name}</h4>
+      <div class="price">₹${p.price}</div>
+      <button class="btn" onclick="addCart(${p.id})">Add to Cart</button>
+    </div>`;
+  });
+}
+
+function addCart(id){
+  cart.push(products.find(p=>p.id===id));
+  document.getElementById("cartCount").innerText=cart.length;
+}
+
+function openCart(){
+  let c=document.getElementById("cartItems");
+  let t=0;c.innerHTML="";
+  cart.forEach(i=>{
+    t+=i.price;
+    c.innerHTML+=`${i.name} - ₹${i.price}<br>`;
+  });
+  document.getElementById("total").innerText=t;
+  document.getElementById("cartModal").style.display="block";
+}
+function closeCart(){cartModal.style.display="none"}
+
+function payUPI(){
+  let amt=document.getElementById("total").innerText;
+  let upi=`upi://pay?pa=7300460569-3@ybl&pn=Ravindra&am=${amt}&cu=INR`;
+  window.location.href=upi;
+}
+
+function openLogin(){loginModal.style.display="block"}
+function saveUser(){
+  alert("Welcome to BAM Lahri Family!\nOrder anytime ❤️");
+  loginModal.style.display="none";
+}
+
+render();
+</script>
+
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bam Lahri Canteen & Tea Center</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --blue:#e9f2ff;
+  --navy:#002366;
+  --gold:#FFD700;
+  --white:#ffffff;
+}
+body{margin:0;font-family:Segoe UI,sans-serif;background:var(--blue)}
+
+/* HEADER */
+header{
+  background:var(--navy);
+  color:var(--gold);
+  padding:12px 16px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  position:sticky;top:0;z-index:10
+}
+.shop-name{font-size:1.3rem;font-weight:bold}
+.icons span{margin-left:15px;cursor:pointer}
+
+/* FILTER BAR */
+.filters{
+  background:white;
+  padding:8px;
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap
+}
+select{padding:6px}
+
+/* GRID */
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  padding:12px
+}
+.card{
+  background:white;
+  border-radius:8px;
+  box-shadow:0 2px 5px rgba(0,0,0,.1);
+  position:relative;
+  overflow:hidden
+}
+.card img{
+  width:100%;
+  height:140px;
+  object-fit:contain;
+  background:#f5f5f5
+}
+.info{padding:8px}
+.name{font-size:.9rem;font-weight:600;color:var(--navy)}
+.price{font-weight:bold;margin:4px 0}
+button{
+  background:var(--gold);
+  border:none;
+  padding:6px;
+  width:100%;
+  font-weight:bold;
+  cursor:pointer
+}
+.fav{
+  position:absolute;
+  top:6px;
+  right:6px;
+  font-size:18px;
+  cursor:pointer
+}
+
+/* MODAL */
+.modal{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.6)
+}
+.modal-box{
+  background:white;
+  margin:8% auto;
+  padding:15px;
+  width:90%;
+  max-width:420px;
+  border-radius:8px
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="shop-name">Bam Lahri Canteen & Tea Center</div>
+  <div class="icons">
+    ❤️ <span onclick="openWishlist()">Wishlist</span>
+    🛒 <span onclick="openCart()">Cart(<span id="cartCount">0</span>)</span>
+    👤 <span onclick="openLogin()">Login</span>
+  </div>
+</header>
+
+<div class="filters">
+  <select id="catFilter">
+    <option value="">All Categories</option>
+    <option>Tobacco</option><option>Cigarette</option>
+    <option>Groceries</option><option>Cold Drink</option>
+    <option>Tea & Coffee</option>
+    <option>Paramilitary Gear</option>
+    <option>Shoes</option><option>Clothes</option>
+  </select>
+
+  <select id="sortFilter">
+    <option value="">Sort</option>
+    <option value="low">Price Low → High</option>
+    <option value="high">Price High → Low</option>
+    <option value="pop">Popularity</option>
+  </select>
+</div>
+
+<div class="grid" id="products"></div>
+
+<!-- CART -->
+<div class="modal" id="cartModal">
+  <div class="modal-box">
+    <h3>Cash Memo</h3>
+    <div id="cartItems"></div>
+    <p><b>Total:</b> ₹<span id="total">0</span></p>
+
+    <button onclick="payUPI()">Pay via UPI</button>
+    <button onclick="closeModal('cartModal')" style="background:#ccc">Close</button>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div class="modal" id="loginModal">
+  <div class="modal-box">
+    <h3>Login / Register</h3>
+    <input id="custName" placeholder="Name" style="width:100%;padding:6px"><br><br>
+    <input id="custPhone" placeholder="Phone Number" style="width:100%;padding:6px"><br><br>
+    <button onclick="saveUser()">Continue</button>
+  </div>
+</div>
+
+<script>
+let products=[],cart=[],wishlist=[];
+const cats=["Tobacco","Cigarette","Groceries","Cold Drink","Tea & Coffee","Paramilitary Gear","Shoes","Clothes"];
+
+/* 250+ PRODUCTS */
+for(let i=1;i<=260;i++){
+  products.push({
+    id:i,
+    name:`Product ${i}`,
+    price:Math.floor(Math.random()*800)+20,
+    cat:cats[i%cats.length],
+    pop:Math.random(),
+    img:"https://via.placeholder.com/300"
+  });
+}
+
+function render(){
+  let div=document.getElementById("products");
+  div.innerHTML="";
+  products.forEach(p=>{
+    div.innerHTML+=`
+    <div class="card">
+      <div class="fav" onclick="wishlist.push(${p.id})">♡</div>
+      <img src="${p.img}">
+      <div class="info">
+        <div class="name">${p.name}</div>
+        <div class="price">₹${p.price}</div>
+        ${p.cat=="Shoes"||p.cat=="Clothes"?
+        `<select style="width:100%;margin-bottom:4px">
+          <option>Size 7</option><option>Size 8</option><option>Size 9</option>
+        </select>`:""}
+        <button onclick="addCart(${p.id})">ADD TO CART</button>
+      </div>
+    </div>`;
+  });
+}
+
+function addCart(id){
+  cart.push(products.find(p=>p.id===id));
+  cartCount.innerText=cart.length;
+}
+
+function openCart(){
+  let c=document.getElementById("cartItems");
+  let t=0;c.innerHTML="";
+  cart.forEach(i=>{t+=i.price;c.innerHTML+=`${i.name} – ₹${i.price}<br>`});
+  total.innerText=t;
+  cartModal.style.display="block";
+}
+
+function payUPI(){
+  let amt=total.innerText;
+  let pod="POD"+Date.now();
+  localStorage.setItem(pod,JSON.stringify(cart));
+  alert("Order Saved. POD Code: "+pod);
+
+  let upi=`upi://pay?pa=7300460569-3@ybl&pn=Ravindra&am=${amt}&cu=INR`;
+  window.location.href=upi;
+}
+
+function openLogin(){loginModal.style.display="block"}
+function saveUser(){
+  alert(`Namaste! I am Ravi, owner of Bam Lahri Canteen & Tea Centre. 🙏
+Welcome to our family!
+
+नमस्ते! मैं रवि, बम लहरी कैंटीन का संचालक।
+
+खम्मा घणी सा! आपरो घणों स्वागत है!`);
+  loginModal.style.display="none";
+}
+
+function closeModal(id){document.getElementById(id).style.display="none"}
+
+render();
+</script>
+
+</body>
+</html>
+<script>
+const products = [
+  {id:1, name:"Cutting Chai", price:15, cat:"Tea & Coffee", img:"images/chai.jpg"},
+  {id:2, name:"Tea + Samosa Combo", price:45, cat:"Tea & Coffee", img:"images/chai-samosa.jpg"},
+  {id:3, name:"DM Boots High Ankle (Size 8)", price:1850, cat:"Shoes", img:"images/dm-boots.jpg"},
+  {id:4, name:"PT White Shoes (Size 9)", price:950, cat:"Shoes", img:"images/pt-shoes.jpg"},
+  {id:5, name:"Dairy Milk 24g", price:20, cat:"Chocolate", img:"images/dairymilk.jpg"},
+  {id:6, name:"Pepsi 500ml", price:40, cat:"Cold Drink", img:"images/pepsi.jpg"},
+  {id:7, name:"Rajnigandha Pouch", price:10, cat:"Tobacco", img:"images/rajnigandha.jpg"}
+];
+</script>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Admin – Bam Lahri Canteen</title>
+<style>
+body{font-family:Arial;background:#f4f8ff;padding:20px}
+h2{color:#002366}
+.card{
+  background:white;
+  padding:10px;
+  margin-bottom:10px;
+  border-radius:6px;
+  box-shadow:0 2px 4px rgba(0,0,0,.1)
+}
+</style>
+</head>
+<body>
+
+<h2>📦 Bam Lahri Canteen – Admin Panel</h2>
+<p><b>Owner:</b> Ravi (Ravindra) | 📞 7300460569</p>
+
+<div id="orders"></div>
+
+<script>
+let box=document.getElementById("orders");
+
+for(let i=0;i<localStorage.length;i++){
+  let key=localStorage.key(i);
+  if(key.startsWith("POD")){
+    let order=JSON.parse(localStorage.getItem(key));
+    let total=0;
+    let items="";
+    order.forEach(p=>{
+      total+=p.price;
+      items+=p.name+" (₹"+p.price+")<br>";
+    });
+
+    box.innerHTML+=`
+    <div class="card">
+      <b>POD:</b> ${key}<br>
+      <b>Items:</b><br>${items}
+      <b>Total:</b> ₹${total}
+    </div>`;
+  }
+}
+</script>
+
+</body>
+</html>
+<script>
+function downloadReceipt(pod,cart,total,name,phone){
+  let text = `
+BAM LAHRI CANTEEN & TEA CENTER
+Owner: Ravindra
+Phone: 7300460569
+
+Customer Name: ${name}
+Customer Phone: ${phone}
+POD Code: ${pod}
+
+Items:
+${cart.map(i=>"- "+i.name+" ₹"+i.price).join("\n")}
+
+Total Amount: ₹${total}
+
+Thank you for shopping!
+  `;
+
+  let blob=new Blob([text],{type:"text/plain"});
+  let a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="Bam_Lahri_Receipt_"+pod+".txt";
+  a.click();
+}
+</script>
+let name=document.getElementById("custName").value;
+let phone=document.getElementById("custPhone").value;
+
+downloadReceipt(pod,cart,amt,name,phone);
+WebView web;
+web = findViewById(R.id.webview);
+web.getSettings().setJavaScriptEnabled(true);
+web.loadUrl("file:///android_asset/index.html");
+<script>
+const products = [];
+let id = 1;
+
+/* TEA & COMBOS */
+["Cutting Chai","Full Chai","Coffee"].forEach(item=>{
+  [10,15,20].forEach(price=>{
+    products.push({
+      id:id++, name:item, price:price,
+      cat:"Tea & Coffee",
+      img:"images/chai.jpg",
+      pop:Math.random()
+    });
+  });
+});
+
+[
+  {n:"Tea + Biscuit Combo",p:30},
+  {n:"Tea + Namkeen Combo",p:35},
+  {n:"Tea + Samosa Combo",p:45},
+  {n:"Coffee + Biscuit Combo",p:50}
+].forEach(i=>{
+  products.push({
+    id:id++, name:i.n, price:i.p,
+    cat:"Tea & Coffee",
+    img:"images/combo.jpg",
+    pop:Math.random()
+  });
+});
+
+/* COLD DRINKS */
+["Pepsi","Coca Cola","Thums Up","Sprite","Limca","Maaza","Frooti"].forEach(d=>{
+  [{s:"200ml",p:20},{s:"500ml",p:40},{s:"1L",p:70}].forEach(v=>{
+    products.push({
+      id:id++, name:`${d} ${v.s}`, price:v.p,
+      cat:"Cold Drink",
+      img:"images/coldrink.jpg",
+      pop:Math.random()
+    });
+  });
+});
+
+/* CHOCOLATES */
+["Dairy Milk","5 Star","KitKat","Perk","Munch"].forEach(c=>{
+  [10,20,40].forEach(p=>{
+    products.push({
+      id:id++, name:`${c} ₹${p}`, price:p,
+      cat:"Chocolate",
+      img:"images/chocolate.jpg",
+      pop:Math.random()
+    });
+  });
+});
+
+/* TOBACCO (DISPLAY ONLY) */
+["Rajnigandha","Vimal","Kamla Pasand","Chaini Khaini"].forEach(t=>{
+  [5,10,20].forEach(p=>{
+    products.push({
+      id:id++, name:`${t} Pouch`, price:p,
+      cat:"Tobacco",
+      img:"images/tobacco.jpg",
+      pop:Math.random()
+    });
+  });
+});
+
+/* SHOES & BOOTS */
+["PT White Shoes","Running Shoes","DM Boots High Ankle","DM Boots Low Ankle"]
+.forEach(shoe=>{
+  [6,7,8,9,10].forEach(size=>{
+    products.push({
+      id:id++, name:`${shoe} (Size ${size})`,
+      price: shoe.includes("DM")?1850:950,
+      cat:"Shoes",
+      img:"images/shoes.jpg",
+      pop:Math.random()
+    });
+  });
+});
+
+/* PARAMILITARY CLOTHING */
+["PT White T-Shirt","PT White Lower","Army Green T-Shirt","Camouflage Dress"]
+.forEach(cloth=>{
+  ["S","M","L","XL"].forEach(sz=>{
+    products.push({
+      id:id++, name:`${cloth} (Size ${sz})`,
+      price:450,
+      cat:"Clothes",
+      img:"images/clothes.jpg",
+      pop:Math.random()
+    });
+  });
+});
+
+console.log("Total Products:", products.length);
+</script>
+<script>
+const pass = prompt("Enter Admin Password:");
+if(pass !== "RAVI@123"){
+  alert("Access Denied");
+  window.location.href="index.html";
+}
+</script>
+file:///android_asset/index.html
+index.html
+admin.html
+images/
+Bam Lahri Canteen & Tea Center
+WebView web = findViewById(R.id.webview);
+web.getSettings().setJavaScriptEnabled(true);
+web.loadUrl("file:///android_asset/index.html");
+function sendWhatsAppOrder(pod, cart, total, name, phone) {
+  let items = cart.map(i => `${i.name} - ₹${i.price}`).join("%0A");
+
+  let msg = 
+`Namaste! I am Ravi, owner of Bam Lahri Canteen & Tea Centre. 🙏
+
+🧾 NEW ORDER RECEIVED
+POD: ${pod}
+
+👤 Customer: ${name}
+📞 Phone: ${phone}
+
+📦 Items:
+${items}
+
+💰 Total: ₹${total}
+
+— Bam Lahri Canteen & Tea Center`;
+
+  let url = `https://wa.me/917300460569?text=${encodeURIComponent(msg)}`;
+  window.open(url, "_blank");
+}
+function payUPI(){
+  let name = document.getElementById("custName").value;
+  let phone = document.getElementById("custPhone").value;
+
+  if(!name || !phone){
+    alert("Please login first");
+    return;
+  }
+
+  let amt = total.innerText;
+  let pod = "POD" + Date.now();
+
+  localStorage.setItem(pod, JSON.stringify(cart));
+
+  // 📲 SEND WHATSAPP TO RAVI
+  sendWhatsAppOrder(pod, cart, amt, name, phone);
+
+  // 💳 UPI PAYMENT
+  let upi = `upi://pay?pa=7300460569-3@ybl&pn=Ravindra&am=${amt}&cu=INR`;
+  window.location.href = upi;
+}
+function saveUser(){
+  let name = document.getElementById("custName").value;
+  let phone = document.getElementById("custPhone").value;
+
+  if(!name || !phone){
+    alert("Enter name & phone");
+    return;
+  }
+
+  let welcomeMsg = 
+`Namaste! I am Ravi, owner of Bam Lahri Canteen & Tea Centre. Thanks of you 🙏
+
+Welcome to our family! Now you can order your favorite tea and snacks directly through our app and get updates right here on WhatsApp. We are excited to serve you!
+
+नमस्ते! मैं रवि, बम लहरी कैंटीन और टी सेंटर का संचालक। बहुत धन्यवाद आपका🙏
+
+हमारे परिवार में आपका स्वागत है! अब आप अपनी पसंदीदा चाय और नाश्ता सीधे ऐप से ऑर्डर कर सकते हैं।
+
+खम्मा घणी सा! मैं रवि, बम लहरी कैंटीन स्यूं। घणो धन्यवाद आपरो 🙏`;
+
+  let url = `https://wa.me/${phone}?text=${encodeURIComponent(welcomeMsg)}`;
+  window.open(url, "_blank");
+
+  loginModal.style.display = "none";
+}
+function payUPI(){
+  let name = document.getElementById("custName").value;
+  let phone = document.getElementById("custPhone").value;
+
+  if(!name || !phone){
+    alert("Please login first");
+    return;
+  }
+
+  let amt = total.innerText;
+  let pod = "POD" + Date.now();
+
+  // Save order
+  localStorage.setItem(pod, JSON.stringify({
+    pod: pod,
+    customer: name,
+    phone: phone,
+    items: cart,
+    total: amt,
+    shop: "Bam Lahri Canteen & Tea Center",
+    owner: "Ravindra",
+    upi: "7300460569-3@ybl"
+  }));
+
+  // WhatsApp order to Ravi
+  sendWhatsAppOrder(pod, cart, amt, name, phone);
+
+  // UPI payment
+  let upiURL =
+    `upi://pay?pa=7300460569-3@ybl` +
+    `&pn=Ravindra` +
+    `&am=${amt}` +
+    `&cu=INR` +
+    `&tn=BAM%20LAHRI%20CANTEEN%20ORDER%20${pod}`;
+
+  window.location.href = upiURL;
+}
+<script src="https://api.qrserver.com/v1/create-qr-code/?size=1x1"></script>
+<script>
+function showQR(amount){
+  let upi = `upi://pay?pa=7300460569-3@ybl&pn=Ravindra&am=${amount}&cu=INR`;
+  let qr = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(upi)}`;
+
+  document.getElementById("cartItems").innerHTML +=
+    `<hr><b>Scan & Pay</b><br><img src="${qr}">`;
+}
+</script>
+showQR(total.innerText);
